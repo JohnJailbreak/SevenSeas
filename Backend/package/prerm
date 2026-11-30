@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+label=com.johnjailbreak.sevenseasd
+if [ -e /private/var/run/sevenseas/owner ]; then
+    /var/jb/usr/bin/sevenseasctl stop >/dev/null
+    tries=0
+    while [ -e /private/var/run/sevenseas/owner ] && [ "$tries" -lt 10 ]; do
+        sleep 1
+        tries=$((tries + 1))
+    done
+    if [ -e /private/var/run/sevenseas/owner ]; then
+        echo "SevenSeas is still stopping its hotspot. Retry once the service is idle." >&2
+        exit 1
+    fi
+fi
+if launchctl print "system/$label" >/dev/null 2>&1; then
+    launchctl bootout "system/$label" || launchctl unload "/var/jb/Library/LaunchDaemons/$label.plist"
+fi

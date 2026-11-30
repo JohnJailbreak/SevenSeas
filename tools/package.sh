@@ -18,5 +18,6 @@ mkdir -p build/package/Payload
 cp -R "$APP" build/package/Payload/
 (cd build/package && zip -qry ../SevenSeas.tipa Payload)
 cp build/SevenSeas.tipa build/SevenSeas.ipa   # the same file; some tools only open .ipa
-(cd build && shasum -a 256 SevenSeas.tipa SevenSeas.ipa > SHA256SUMS)
+bash tools/build-rootless.sh
+(cd build && shasum -a 256 SevenSeas.deb SevenSeas.tipa SevenSeas.ipa > SHA256SUMS)
 echo "Built build/SevenSeas.tipa and build/SevenSeas.ipa ($(du -h build/SevenSeas.tipa | cut -f1))"

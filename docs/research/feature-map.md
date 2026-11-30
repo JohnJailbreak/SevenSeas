@@ -1,5 +1,7 @@
 # Features mapped to evidence
 
+This is the research inventory from the original frontend snapshot. The current Wi-Fi control implementation and its device-test limits are described in [the project README](../../README.md) and [the Tethera handoff](tethera-handoff.md).
+
 Scope is Wi-Fi upstream to Wi-Fi downstream, with a hard cellular lockout, local-only and full-sharing modes, and a
 privileged background lifecycle. USB sharing, Bluetooth sharing, carrier bypass and automatic low-battery shutdown were
 removed from scope.

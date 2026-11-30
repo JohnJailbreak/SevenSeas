@@ -6,12 +6,24 @@ struct StatusPanel: View {
     var body: some View {
         PanelTable {
             PanelHeaderCell(title: "Status")
-            summary
-            PanelGap(height: 20)
-            LinkRow(title: "Upstream", value: model.upstreamName) { model.open(.settings) }
-            LinkRow(title: "Hotspot", value: "\(model.settings.ssid) · \(model.hotspotBandText)") { model.open(.settings) }
-            LinkRow(title: "Devices", value: "\(model.liveDevices.count) of \(model.settings.maxDevices)") { model.open(.devices) }
-            InfoRow(title: "Data Used", value: model.dataUsed)
+            if model.isPreview {
+                summary
+                PanelGap(height: 20)
+                LinkRow(title: "Upstream", value: model.upstreamName) { model.open(.settings) }
+                LinkRow(title: "Hotspot", value: "\(model.settings.ssid) · \(model.hotspotBandText)") { model.open(.settings) }
+                LinkRow(title: "Devices", value: "\(model.liveDevices.count) of \(model.settings.maxDevices)") { model.open(.devices) }
+                InfoRow(title: "Data Used", value: model.dataUsed)
+            } else {
+                InfoRow(title: "Service", value: model.live.title)
+                InfoRow(title: "en0 IPv4", value: model.live.wifiIPv4.isEmpty ? "Unavailable" : model.live.wifiIPv4)
+                InfoRow(title: "bridge100 IPv4", value: model.live.bridgeIPv4.isEmpty ? "Unavailable" : model.live.bridgeIPv4)
+                InfoRow(title: "MIS upstream", value: model.live.external.isEmpty ? "Unreported" : model.live.external.joined(separator: ", "))
+                PanelFooter(text: model.live.detail, height: 82)
+                if model.live.phase == .sharing || model.live.phase == .starting || model.live.phase == .probing {
+                    ButtonCell(icon: "stop.fill", title: "Stop Sharing") { model.primaryTapped() }
+                        .disabled(model.commandPending)
+                }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }

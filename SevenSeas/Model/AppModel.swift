@@ -35,13 +35,12 @@ struct LogLine: Identifiable, Equatable {
     var state: LogState
 }
 
-/// All frontend state. Everything that touches the radio is simulated for now.
-///
-/// To connect the real hotspot service later, replace the body of `runStartSequence`
-/// (progress lines, failure handling), `stopSharing`, the upstream-loss handling in
-/// `applyUpstreamSimulation`, and the `devices` list with live data. The views only read
-/// the published properties below.
+/// The live service owns network state. Interface Preview keeps the original sample screens available.
 final class AppModel: ObservableObject {
+    @Published private(set) var live = HotspotSnapshot()
+    @Published private(set) var isPreview = false
+    @Published private(set) var commandPending = false
+    private var revision = 0
     // MARK: Hotspot state
     @Published var sharing: SharingState = .idle
     @Published var sheet: SheetStage = .closed
@@ -85,7 +84,7 @@ final class AppModel: ObservableObject {
     }
 
     var liveDevices: [Device] {
-        if sharing == .idle { return [] }
+        if !isPreview || sharing == .idle { return [] }
         return devices.filter { $0.connected && !$0.blocked }
     }
 
@@ -94,6 +93,7 @@ final class AppModel: ObservableObject {
     }
 
     var headerLine1: String {
+        if !isPreview { return live.title }
         switch sharing {
         case .idle:
             return "Wi-Fi to Wi-Fi sharing"
@@ -114,6 +114,15 @@ final class AppModel: ObservableObject {
     }
 
     var primaryTitle: String {
+        if !isPreview {
+            switch live.phase {
+            case .probing, .starting: return "Cancel Start"
+            case .sharing: return "Stop Sharing"
+            case .stopping: return "Stopping Hotspot"
+            case .unavailable: return "Check Companion"
+            case .idle: return "Start Sharing"
+            }
+        }
         switch sharing {
         case .idle: return "Start Sharing"
         case .sharing: return "Stop Sharing"
@@ -176,7 +185,59 @@ final class AppModel: ObservableObject {
     }
 
     // MARK: Start, stop, restart
+    var canChangePreview: Bool {
+        !commandPending && sharing == .idle && sheet == .closed &&
+            (isPreview || live.phase == .idle || live.phase == .unavailable)
+    }
+
+    func setPreview(_ enabled: Bool) {
+        guard canChangePreview else { return }
+        revision += 1
+        isPreview = enabled
+        if !enabled {
+            simulateUpstreamLoss = false
+            sendLive("status")
+        }
+    }
+
+    @MainActor func observeService() async {
+        while !Task.isCancelled {
+            if !isPreview && !commandPending {
+                let version = revision
+                let value = await HotspotService.request("status")
+                if !Task.isCancelled && version == revision && !isPreview { applyLive(value) }
+            }
+            do { try await Task.sleep(nanoseconds: 1_000_000_000) } catch { return }
+        }
+    }
+
+    private func sendLive(_ command: String) {
+        guard !commandPending else { return }
+        revision += 1
+        commandPending = true
+        Task { @MainActor in
+            let value = await HotspotService.request(command)
+            self.commandPending = false
+            self.applyLive(value)
+        }
+    }
+
+    private func applyLive(_ value: HotspotSnapshot) {
+        live = value
+        sharing = value.phase == .sharing ? .sharing : .idle
+    }
+
     func primaryTapped() {
+        if !isPreview {
+            guard !commandPending else { return }
+            window = .status
+            switch live.phase {
+            case .idle: sendLive("start \(settings.autoDisable.rawValue)")
+            case .probing, .starting, .sharing: sendLive("stop")
+            case .unavailable, .stopping: sendLive("status")
+            }
+            return
+        }
         switch sharing {
         case .idle: startTapped()
         case .sharing: stopSharing()
@@ -206,6 +267,11 @@ final class AppModel: ObservableObject {
     func restartTapped() {
         guard sharing != .idle, sheet == .closed else { return }
         Haptics.light()
+        if !isPreview {
+            window = .status
+            sendLive("restart")
+            return
+        }
         autoDisableTask?.cancel()
         runStartSequence(title: "Restarting Hotspot")
     }
@@ -273,6 +339,7 @@ final class AppModel: ObservableObject {
     }
 
     private func applyUpstreamSimulation() {
+        guard isPreview else { return }
         withAnimation(Anim.press) {
             if simulateUpstreamLoss && sharing == .sharing {
                 sharing = .paused

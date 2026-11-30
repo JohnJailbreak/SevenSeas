@@ -32,13 +32,17 @@ struct DevicesPanel: View {
     private var rootPage: some View {
         PanelTable {
             PanelHeaderCell(title: "Devices")
-            deviceList
-            PanelGap()
-            SwitchRow(title: "Known Devices Only", isOn: $model.settings.knownDevicesOnly)
-            LinkRow(title: "Blocked Devices", value: "\(model.blockedDevices.count)") {
-                page = .blocked
+            if model.isPreview {
+                deviceList
+                PanelGap()
+                SwitchRow(title: "Known Devices Only", isOn: $model.settings.knownDevicesOnly)
+                LinkRow(title: "Blocked Devices", value: "\(model.blockedDevices.count)") {
+                    page = .blocked
+                }
+                PanelFooter(text: "Tap a device to rename, block or remove it. Names are saved by MAC address.", height: 50)
+            } else {
+                PanelFooter(text: "Client enumeration is unavailable in this build. Check a connected client to verify forwarding.", height: 66)
             }
-            PanelFooter(text: "Tap a device to rename, block or remove it. Names are saved by MAC address.", height: 50)
         }
     }
 

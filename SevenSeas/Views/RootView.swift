@@ -11,6 +11,9 @@ struct RootView: View {
             RootContent(size: geo.size)
         }
         .ignoresSafeArea()
+        .task(id: scenePhase) {
+            if scenePhase == .active { await model.observeService() }
+        }
         .persistentSystemOverlays(model.sheet == .closed ? .automatic : .hidden)
         .onAppear {
             updater.check()

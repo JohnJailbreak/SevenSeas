@@ -4,5 +4,4 @@
 - [Interface](interface.md): where the screens' geometry, typography, themes and app icon come from.
 - [Updates](updates.md): how the app finds a new release and hands it to TrollStore.
 
-The app in this repository is the frontend. It runs on simulated data and does not touch the radio. Nothing in the
-research below is implemented yet.
+The normal Start button uses the rootless companion. Settings has an explicit Interface Preview mode for the original sample screens. [Build, installation and device validation](../README.md) and [address-linked Tethera findings](research/tethera-handoff.md) describe the current implementation.

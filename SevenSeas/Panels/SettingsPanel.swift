@@ -42,11 +42,17 @@ struct SettingsPanel: View {
     private var rootPage: some View {
         PanelTable {
             PanelHeaderCell(title: "Settings")
-            networkGroup
-            limitsGroup
+            if model.isPreview {
+                networkGroup
+                limitsGroup
+            } else {
+                InfoRow(title: "Share From", value: "Wi-Fi (en0)")
+                LinkRow(title: "Auto-Disable", value: model.settings.autoDisable.shortTitle) { page = .autoDisable }
+                PanelFooter(text: "iOS supplies the hotspot name, password and radio settings. For a Wi-Fi-only device test, turn Cellular Data off in Settings.", height: 84)
+            }
             appGroup
             updatesGroup
-            actionsGroup
+            if model.isPreview { actionsGroup }
             previewGroup
         }
     }
@@ -130,7 +136,7 @@ struct SettingsPanel: View {
         } else if let line = checkLine {
             PanelFooter(text: line)
         } else {
-            PanelFooter(text: "Checks GitHub for a newer release. TrollStore installs it.")
+            PanelFooter(text: Updater.rootlessInstall ? "Checks GitHub for an updated Debian package." : "Checks GitHub for a newer release. TrollStore installs it.")
         }
     }
 
@@ -167,12 +173,16 @@ struct SettingsPanel: View {
     private var previewGroup: some View {
         VStack(spacing: 0) {
             PanelGap()
-            SwitchRow(title: "Simulate Upstream Loss", isOn: $model.simulateUpstreamLoss)
-            ButtonCell(icon: "arrow.counterclockwise", title: "Replay Security Picker") {
-                model.securityConfirmed = false
-                Haptics.light()
+            SwitchRow(title: "Interface Preview", isOn: Binding(get: { model.isPreview }, set: { model.setPreview($0) }))
+                .disabled(!model.canChangePreview)
+            if model.isPreview {
+                SwitchRow(title: "Simulate Upstream Loss", isOn: $model.simulateUpstreamLoss)
+                ButtonCell(icon: "arrow.counterclockwise", title: "Replay Security Picker") {
+                    model.securityConfirmed = false
+                    Haptics.light()
+                }
+                PanelFooter(text: "Interface Preview uses sample devices and simulated sharing.", height: 50)
             }
-            PanelFooter(text: "Preview controls for this frontend build. The hotspot service is not connected yet, so every state is simulated.", height: 70)
         }
     }
 

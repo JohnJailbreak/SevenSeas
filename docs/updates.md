@@ -1,5 +1,7 @@
 # Updates
 
+Debian installations open the building repository's Releases page so the app and its matching daemon and policy can be updated together. The TrollStore handoff below applies to IPA/TIPA installations.
+
 SevenSeas checks GitHub for a newer release, shows its changelog and hands it to TrollStore. This is Octopus's updater
 (`Octopus/App/Updater.swift`), which is Speaka's and Caz's, which follow Dopamine's. Dopamine is MIT licensed; see
 [NOTICE](../NOTICE.md).

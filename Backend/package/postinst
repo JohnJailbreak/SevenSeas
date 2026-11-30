@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+label=com.johnjailbreak.sevenseasd
+plist=/var/jb/Library/LaunchDaemons/$label.plist
+if launchctl print "system/$label" >/dev/null 2>&1; then
+    launchctl kickstart -k "system/$label"
+else
+    launchctl bootstrap system "$plist" || launchctl load "$plist"
+fi
+if [ -x /var/jb/usr/bin/uicache ]; then /var/jb/usr/bin/uicache -p /var/jb/Applications/SevenSeas.app; fi
+echo "If SevenSeas reports its misd policy is unavailable, restart userspace from your jailbreak when you can disconnect active clients."

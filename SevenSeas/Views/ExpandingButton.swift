@@ -13,7 +13,7 @@ struct ExpandingButton: View {
         let height: CGFloat = open ? sheetHeight : Metrics.buttonHeight
         let originX: CGFloat = open ? 0 : layout.columnX
         let originY: CGFloat = open ? layout.sheetTop : layout.buttonTop
-        let disabled = model.sharing == .paused
+        let disabled = model.isPreview ? model.sharing == .paused : model.commandPending || model.live.phase == .stopping
 
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: Metrics.cornerRadius, style: .continuous)

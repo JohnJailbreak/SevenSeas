@@ -46,8 +46,14 @@ jobs:
       - name: Toolchain
         run: xcodebuild -version
 
-      - name: XcodeGen and ldid
-        run: brew install xcodegen ldid
+      - name: Install build tools
+        run: brew install xcodegen ldid dpkg
+
+      - name: Test Wi-Fi session policy
+        run: |
+          mkdir -p build
+          cc -std=c11 -Wall -Wextra -Werror tests/session_policy.c -o build/session-policy-test
+          build/session-policy-test
 
       - name: Generate the Xcode project
         run: xcodegen generate
@@ -59,6 +65,7 @@ jobs:
             -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             MARKETING_VERSION="${{ steps.version.outputs.version }}" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            SEVENSEAS_RELEASE_REPOSITORY="$GITHUB_REPOSITORY" \
             2>&1 | tee build.log
 
       - name: Show compiler errors
@@ -73,13 +80,14 @@ jobs:
           path: build.log
           if-no-files-found: ignore
 
-      - name: Package SevenSeas.tipa and SevenSeas.ipa
+      - name: Package SevenSeas.deb, SevenSeas.tipa and SevenSeas.ipa
         run: bash tools/package.sh
 
       - uses: actions/upload-artifact@v4
         with:
           name: SevenSeas-${{ steps.version.outputs.version }}
           path: |
+            build/SevenSeas.deb
             build/SevenSeas.tipa
             build/SevenSeas.ipa
             build/SHA256SUMS
@@ -111,7 +119,7 @@ jobs:
       - name: Verify the assets
         run: |
           set -euo pipefail
-          for f in release/SevenSeas.tipa release/SevenSeas.ipa release/SHA256SUMS; do
+          for f in release/SevenSeas.deb release/SevenSeas.tipa release/SevenSeas.ipa release/SHA256SUMS; do
             [ -s "$f" ] || { echo "::error::Missing or empty $f; not publishing an incomplete release"; exit 1; }
           done
           (cd release && sha256sum -c SHA256SUMS)
@@ -133,7 +141,7 @@ jobs:
           else
             tag="v$VERSION"               # every push to the default branch: v1.0.7
           fi
-          files=(release/SevenSeas.tipa release/SevenSeas.ipa release/SHA256SUMS)
+          files=(release/SevenSeas.deb release/SevenSeas.tipa release/SevenSeas.ipa release/SHA256SUMS)
           # GitHub's release service sometimes fails partway: up to three tries, 30 s apart, each first clearing
           # drafts GitHub Actions left behind (never anyone else's).
           publish() {

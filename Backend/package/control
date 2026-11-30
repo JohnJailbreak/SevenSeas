@@ -1,0 +1,8 @@
+Package: com.johnjailbreak.sevenseas
+Name: SevenSeas
+Version: @VERSION@
+Architecture: iphoneos-arm64
+Maintainer: SevenSeas contributors
+Section: Networking
+Depends: firmware (>= 16.0), mobilesubstrate
+Description: Wi-Fi upstream Personal Hotspot controller, app and local diagnostics for a rootless jailbreak.

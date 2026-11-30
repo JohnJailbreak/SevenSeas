@@ -40,8 +40,10 @@ final class Updater: ObservableObject {
         case failed(String)
     }
 
-    static let apiURL = URL(string: "https://api.github.com/repos/JohnJailbreak/SevenSeas/releases")!
-    static let releasesPage = URL(string: "https://github.com/JohnJailbreak/SevenSeas/releases")!
+    private static let repository = Bundle.main.object(forInfoDictionaryKey: "SevenSeasReleaseRepository") as? String ?? "JohnJailbreak/SevenSeas"
+    static let apiURL = URL(string: "https://api.github.com/repos/\(repository)/releases")!
+    static let releasesPage = URL(string: "https://github.com/\(repository)/releases")!
+    static let rootlessInstall = Bundle.main.url(forResource: "RootlessInstall", withExtension: nil) != nil
 
     /// Releases newer than this app, newest first: the changelog.
     @Published private(set) var updates: [AppRelease] = []
@@ -290,6 +292,10 @@ final class Updater: ObservableObject {
     /// This is where a privileged helper would go: download the asset, then have the helper run TrollStore's installer
     /// on the local file (Octopus's `install-update`).
     func install() {
+        if Self.rootlessInstall {
+            UIApplication.shared.open(Self.releasesPage)
+            return
+        }
         guard !handingOff, let url = available?.tipaURL else {
             UIApplication.shared.open(Self.releasesPage)
             return
